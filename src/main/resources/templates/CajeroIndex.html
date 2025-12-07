@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Cajero</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- JQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- Sweet Alert -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #0A2647, #144272, #205295);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .atm-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            color: #000;
+        }
+
+        .atm-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #fff;
+            text-shadow: 0 3px 8px rgba(0,0,0,0.4);
+        }
+
+        .atm-input {
+            font-size: 1.5rem;
+            height: 60px;
+            text-align: center;
+            border-radius: 10px;
+        }
+
+        .atm-btn {
+            width: 100%;
+            height: 60px;
+            font-size: 1.4rem;
+            border-radius: 15px;
+        }
+
+        .balance-box {
+            background: #e3f2fd;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .table thead {
+            background: #144272;
+            color: white;
+            font-size: 1.2rem;
+        }
+    </style>
+
+</head>
+<body>
+
+<div class="container mt-5">
+
+    <h1 class="atm-title">Cajero Automático</h1>
+
+    <!-- Tarjeta principal -->
+    <div class="atm-card">
+
+        <!-- FORMULARIO -->
+        <form method="post" id="formRetiro" th:action="@{/cajero/retirar}">
+            <label class="form-label fw-bold">Monto a retirar</label>
+            <input type="number" step="0.01" class="form-control atm-input mb-3"
+                   id="monto" name="monto" placeholder="Ej: 500.00">
+
+            <input type="hidden" id="montoInicial" name="montoInicial" th:value="${datos.montoInicial}">
+
+            <button type="submit" class="btn btn-success atm-btn">Retirar</button>
+        </form>
+
+        <!-- MENSAJES -->
+        <div th:if="${resultado != null and !resultado.correct}" 
+             class="alert alert-danger mt-4 text-center fs-5">
+            <span th:text="${resultado.errorMessage}"></span>
+        </div>
+
+        <div th:if="${resultado != null and resultado.correct}" 
+             class="alert alert-success mt-4 text-center fs-5">
+            Retiro exitoso.
+        </div>
+
+        <!-- DESGLOSE -->
+        <div th:if="${resultado != null}" class="mt-4">
+            <h4 class="text-center fw-bold mb-3">Desglose de efectivo entregado</h4>
+
+            <table class="table table-bordered text-center">
+                <thead>
+                    <tr>
+                        <th>Denominación</th>
+                        <th>Cantidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="fila : ${resultado.desglose}">
+                        <td th:text="${fila.key}"></td>
+                        <td th:text="${fila.value}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- SALDOS -->
+        <div class="row mt-4">
+
+            <div class="col-md-6">
+                <div class="balance-box">
+                    Monto inicial
+                    <br>
+                    <span th:text="${resultado != null} ? ${resultado.montoInicial} : ''"></span>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="balance-box">
+                    Monto final
+                    <br>
+                    <span th:text="${resultado != null} ? ${resultado.montoFinal} : ''"></span>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- VALIDACIONES -->
+<script>
+    $(document).ready(function () {
+
+        $("#formRetiro").on("submit", function (e) {
+
+            let montoStr = $("#monto").val();
+            let monto = parseFloat($("#monto").val());
+            let montoInicial = parseFloat($("#montoInicial").val());
+
+            if (montoStr === "") {
+                e.preventDefault();
+                Swal.fire("¡Atención!", "No has ingresado ningún monto", "info");
+                return;
+            }
+
+            if (monto <= 0) {
+                e.preventDefault();
+                Swal.fire("¡Atención!", "Ingrese un monto mayor a cero", "info");
+                return;
+            }
+
+            if (monto > montoInicial) {
+                e.preventDefault();
+                Swal.fire("¡Atención!", "El monto solicitado es mayor al efectivo disponible", "info");
+            }
+        });
+
+    });
+</script>
+
+</body>
+</html>
